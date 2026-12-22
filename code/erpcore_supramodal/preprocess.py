@@ -47,7 +47,7 @@ def run_ica_ocular(raw, random_state=20260901):
     """ICA ocular removal. Uses EOG channels when present, else Fp1/Fp2
     as proxies (ERP CORE BIDS carries HEOG/VEOG as misc channels in some
     conversions; verified on the discovery set)."""
-    ica = mne.preprocessing.ICA(n_components=0.999, method="fastica",
+    ica = mne.preprocessing.ICA(n_components=15, method="fastica",
                                 random_state=random_state, verbose="ERROR")
     filt = raw.copy().filter(1.0, None, verbose="ERROR")
     ica.fit(filt, verbose="ERROR")
