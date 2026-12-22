@@ -16,14 +16,23 @@ from erpcore_supramodal.vertex_template import template_from_info          # noq
 import mne                                                                 # noqa: E402
 
 
-def template_for(ch_names, cfg):
+def template_for(ch_names, cfg, reference):
+    """A priori template, expressed in the cell's reference space: the GED
+    patterns are referenced, so the comparison pattern must be too."""
     info = mne.create_info(ch_names, 1000.0, "eeg")
     info.set_montage(mne.channels.make_standard_montage("standard_1005"),
                      match_case=False)
     t, names = template_from_info(info, cfg["vertex_template"]["anchors"],
                                   cfg["vertex_template"]["sigma_m"])
     order = [names.index(c) for c in ch_names if c in names]
-    return t[order]
+    t = t[order]
+    up = [c.upper() for c in ch_names]
+    if reference == "P9P10":
+        t = t - 0.5 * (t[up.index("P9")] + t[up.index("P10")])
+    elif reference == "average":
+        t = t - t.mean()
+    # REST: patterns approximate reference-free potentials; keep raw template
+    return t / np.linalg.norm(t)
 
 
 def main():
@@ -49,7 +58,7 @@ def main():
             continue
         ch_names = tasks[cfg["tasks"][0]]["ch_names"]
         if template is None:
-            template = template_for(ch_names, cfg)
+            template = template_for(ch_names, cfg, ref)
         Scov = {t: G.evoked_cov(d["evoked"], d["times"], win)
                 for t, d in tasks.items()}
         Rcov = {t: G.residual_cov(d["resid_epochs"])[0]

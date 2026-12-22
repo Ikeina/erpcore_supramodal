@@ -14,6 +14,7 @@ soa_s: {MMN: 0.600, N170: 1.500, N2pc: 1.500, N400: 1.450, P3: 1.500, ERN: 1.500
 deconvolve_tasks: [MMN, N400]      # median SOA < 1.5 s -> deconvolution primary (item 14)
 
 filter: {l_freq: 0.1, h_freq: 30.0}
+resample_sfreq: 256        # after filtering, before referencing [DISCOVERY]
 
 # Robustness grid (item 14): 3 references x ICA on/off = 6 cells
 references: [P9P10, average, REST]

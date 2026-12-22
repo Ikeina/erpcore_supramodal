@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from .config import grid_cells, cell_name
-from .io_bids import read_task_raw, keep_stimulus_events, add_trial_context
+from .io_bids import read_task_raw, set_samples, add_trial_context
 from .preprocess import preprocess_cell
 from . import deconvolve as dc
 
@@ -22,12 +22,11 @@ def process_subject_task(cfg, subject, task, ref, ica, save_continuous=True):
     """Preprocess one recording in one cell; save evoked (deconvolved and
     classic), residual covariance input epochs, and trial metadata."""
     raw, events = read_task_raw(cfg["bids_root"], subject, task)
-    events = keep_stimulus_events(events, task)
-    events = add_trial_context(events, cfg["surrogates"]["block_gap_s"])
-
     raw = preprocess_cell(raw, cfg["filter"]["l_freq"], cfg["filter"]["h_freq"],
-                          ref, ica)
+                          ref, ica, resample_sfreq=cfg.get("resample_sfreq"))
     sf = raw.info["sfreq"]
+    events = set_samples(events, sf)
+    events = add_trial_context(events, cfg["surrogates"]["block_gap_s"])
     data = raw.get_data(picks="eeg")
     ch_names = [raw.ch_names[i] for i in
                 range(len(raw.ch_names))]

@@ -62,12 +62,14 @@ def run_ica_ocular(raw, random_state=20260901):
     return ica.apply(raw.copy(), verbose="ERROR")
 
 
-def preprocess_cell(raw, l_freq, h_freq, reference, ica):
+def preprocess_cell(raw, l_freq, h_freq, reference, ica, resample_sfreq=None):
     raw30, missing = pick_erpcore_channels(raw)
     if missing:
         raise RuntimeError(f"missing shared channels: {missing}")
     raw30 = set_montage(raw30)
     raw30.filter(l_freq, h_freq, verbose="ERROR")
+    if resample_sfreq and raw30.info["sfreq"] > resample_sfreq:
+        raw30.resample(resample_sfreq, verbose="ERROR")
     raw30 = apply_reference(raw30, reference)
     if ica:
         raw30 = run_ica_ocular(raw30)
