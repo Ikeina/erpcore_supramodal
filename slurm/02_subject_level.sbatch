@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=erpcore_subj
-#SBATCH --account=YOURPIRG            # your Talapas PIRG
+#SBATCH --account=swannlab            # your Talapas PIRG
 #SBATCH --partition=compute
 #SBATCH --time=02:00:00
 #SBATCH --cpus-per-task=4

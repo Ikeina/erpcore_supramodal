@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=erpcore_agg
-#SBATCH --account=YOURPIRG
+#SBATCH --account=swannlab
 #SBATCH --partition=compute
 #SBATCH --time=04:00:00
 #SBATCH --cpus-per-task=8
@@ -15,10 +15,7 @@ CELL=$SLURM_ARRAY_TASK_ID
 # DISCOVERY PHASE: pass the discovery subjects only. After the finalization
 # commit, rerun with all subjects and compute confirmatory stats on the
 # confirmation set (prereg item 16).
-SUBJECTS=$(python - <<'PY'
-from erpcore_supramodal.split import make_split
-print(" ".join(make_split()["discovery"]))
-PY
+SUBJECTS=$(python -c "import json; print(" ".join(json.load(open("config/split.json"))["discovery"]))")
 )
 python code/run_03_ged_lopo.py --cell-index "$CELL" --subjects $SUBJECTS
 python code/run_05_pica.py     --cell-index "$CELL" --subjects $SUBJECTS

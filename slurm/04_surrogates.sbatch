@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=erpcore_surr
-#SBATCH --account=YOURPIRG
+#SBATCH --account=swannlab
 #SBATCH --partition=compute
 #SBATCH --time=08:00:00
 #SBATCH --cpus-per-task=2
