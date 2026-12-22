@@ -1,0 +1,49 @@
+# Frozen analysis parameters (preregistration v0.6, OSF).
+# Parameters marked [DISCOVERY] are finalized on the discovery set only
+# (prereg item 16) and must be changed in a commit that cites the
+# discovery-set notebook that justified them.
+
+bids_root: /projects/YOURPIRG/erpcore/ERP_CORE_BIDS_Raw_Files   # Talapas path; override with env ERPCORE_BIDS_ROOT
+deriv_root: ./derivatives
+
+tasks: [MMN, N170, N2pc, N400, P3, ERN]   # ERN recording carries LRP too; flankers counted once
+auditory_task: MMN
+
+# Pinned stimulus timing (prereg item 5, from resource paper and control scripts)
+soa_s: {MMN: 0.600, N170: 1.500, N2pc: 1.500, N400: 1.450, P3: 1.500, ERN: 1.500}
+deconvolve_tasks: [MMN, N400]      # median SOA < 1.5 s -> deconvolution primary (item 14)
+
+filter: {l_freq: 0.1, h_freq: 30.0}
+
+# Robustness grid (item 14): 3 references x ICA on/off = 6 cells
+references: [P9P10, average, REST]
+ica: [true, false]
+
+epoch: {tmin: -0.2, tmax: 0.8, baseline: [-0.2, 0.0]}
+evoked_window_s: [0.0, 0.6]        # covariance window for S (item 15)
+
+ged:
+  shrinkage: ledoit_wolf           # estimate frozen from discovery set [DISCOVERY]
+  n_within_components: 15          # rank comparison set size
+  sign_channel: Cz                 # pattern positivity at Cz (item 15)
+
+surrogates:
+  n: 1000
+  method: circular_shift_within_block
+  block_gap_s: 5.0                 # inter-event gap that defines a block boundary [DISCOVERY]
+
+amplitude_window_s: [0.1, 0.4]     # single-trial amplitude window [DISCOVERY]
+
+split:
+  seed: 20260901                   # frozen (item 16)
+  procedure: numpy_default_rng_permutation_of_sorted_ids_first20_discovery
+
+stats:
+  alpha: 0.05
+  n_bootstrap: 5000
+  h3c_resamples: 100               # standards subsampled to deviant count (item 17)
+  bands: [50, 20, 5]               # H1a interpretive grid, percent
+
+vertex_template:
+  anchors: [Cz, CPz]
+  sigma_m: 0.045                   # Gaussian width on scalp [geometry-based, a priori]

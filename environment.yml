@@ -1,0 +1,22 @@
+name: erpcore
+channels: [conda-forge]
+dependencies:
+  - python=3.11
+  - numpy=1.26.*
+  - scipy=1.13.*
+  - pandas=2.2.*
+  - scikit-learn=1.5.*
+  - statsmodels=0.14.*
+  - mne=1.7.*
+  - mne-bids=0.15.*
+  - pyyaml
+  - matplotlib
+  - r-base=4.4.*
+  - r-lme4
+  - r-jsonlite
+  - pip
+  - pip:
+      - osfclient
+# Build on Talapas:  module load miniconda3 && conda env create -f environment.yml
+# Freeze after first successful run:  conda env export > environment.lock.yml
+# (the lock file, not this file, is what the paper cites)
