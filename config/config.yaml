@@ -9,12 +9,27 @@ deriv_root: ./derivatives
 tasks: [MMN, N170, N2pc, N400, P3, ERN]   # ERN recording carries LRP too; flankers counted once
 auditory_task: MMN
 
+# Published per-paradigm subject exclusions, applied as-is (prereg item 19).
+# Source: <task>_Subject_Summary.xlsx in each ERP CORE OSF component
+# ("Raw Data and Scripts Only" folder), downloaded 2026-12-22; each list
+# reproduces the final sample size of Kappenman et al. (2021) Table 1
+# (MMN 39, N170 37, N2pc 35, N400 39, P3 34, ERN 36). A subject missing a
+# paradigm contributes to LOPO only for the paradigms available.
+published_exclusions:
+  MMN: [7]
+  N170: [1, 5, 16]
+  N2pc: [7, 9, 10, 12, 28]
+  N400: [40]
+  P3: [6, 9, 10, 30, 35, 40]
+  ERN: [5, 6, 30, 40]
+
 # Pinned stimulus timing (prereg item 5, from resource paper and control scripts)
 soa_s: {MMN: 0.600, N170: 1.500, N2pc: 1.500, N400: 1.450, P3: 1.500, ERN: 1.500}
 deconvolve_tasks: [MMN, N400]      # median SOA < 1.5 s -> deconvolution primary (item 14)
 
 filter: {l_freq: 0.1, h_freq: 30.0}
-resample_sfreq: 256        # after filtering, before referencing [DISCOVERY]
+resample_sfreq: 256        # after filtering, before referencing
+                           # [DISCOVERY-FINAL 2026-12-22: kept]
 
 # Robustness grid (item 14): 3 references x ICA on/off = 6 cells
 references: [P9P10, average, REST]
@@ -24,16 +39,34 @@ epoch: {tmin: -0.2, tmax: 0.8, baseline: [-0.2, 0.0]}
 evoked_window_s: [0.0, 0.6]        # covariance window for S (item 15)
 
 ged:
-  shrinkage: ledoit_wolf           # estimate frozen from discovery set [DISCOVERY]
+  shrinkage: ledoit_wolf           # [DISCOVERY-FINAL 2026-12-22: kept;
+                                   # per-subject Ledoit-Wolf estimate]
   n_within_components: 15          # rank comparison set size
   sign_channel: Cz                 # pattern positivity at Cz (item 15)
 
 surrogates:
   n: 1000
   method: circular_shift_within_block
-  block_gap_s: 5.0                 # inter-event gap that defines a block boundary [DISCOVERY]
+  block_gap_s: 5.0                 # inter-event gap defining a block boundary
+                                   # [DISCOVERY-FINAL 2026-12-22: kept]
 
-amplitude_window_s: [0.1, 0.4]     # single-trial amplitude window [DISCOVERY]
+amplitude_window_s: [0.1, 0.4]     # single-trial amplitude window
+                                   # [DISCOVERY-FINAL 2026-12-22: kept; H3c MMN
+                                   # direction correct at dz=0.19, run_08]
+
+# H3b noise correction (frozen item 5 wording: variance of identically
+# computed pre-stimulus amplitudes subtracted before the CV is formed).
+# [DISCOVERY-FINAL 2026-12-22]: structure-identical computation in the 200 ms
+# pre-stimulus available (baseline -0.2..-0.1, window -0.1..0). Bias note
+# (discovery set): differencing adjacent 100 ms means attenuates slow noise,
+# so this estimate UNDER-corrects (pre/post variance ratio ~0.20 vs ~0.87 for
+# the residual-epoch estimate). The frozen test uses the pre-stimulus
+# correction as registered; the residual-epoch variant (same post-stimulus
+# window on data minus modeled evoked) is reported as labeled exploratory
+# and is the more complete noise estimate.
+h3b:
+  prestim_window_s: [-0.1, 0.0]
+  prestim_baseline_end_s: -0.1
 
 split:
   seed: 20260901                   # frozen (item 16)

@@ -14,7 +14,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from erpcore_supramodal.config import load_config, grid_cells          # noqa: E402
+from erpcore_supramodal.config import (load_config, grid_cells,        # noqa: E402
+                                       available_tasks)
 from erpcore_supramodal import ged as G                                # noqa: E402
 from erpcore_supramodal import deconvolve as dc                        # noqa: E402
 from erpcore_supramodal.pipeline import load_task, subj_task_dir, cell_dir  # noqa: E402
@@ -35,14 +36,15 @@ def main():
     tmin, tmax = cfg["epoch"]["tmin"], cfg["epoch"]["tmax"]
     sign_ch = cfg["ged"]["sign_channel"]
 
+    avail = available_tasks(cfg, args.subject)  # item 19 exclusions
     tasks = {}
-    for t in cfg["tasks"]:
+    for t in avail:
         d = load_task(cfg, ref, ica, args.subject, t)
         z = np.load(subj_task_dir(cfg, ref, ica, args.subject, t)
                     / "continuous.npz")
         d["data"] = z["data"]
         tasks[t] = d
-    ch_names = tasks[cfg["tasks"][0]]["ch_names"]
+    ch_names = tasks[avail[0]]["ch_names"]
     real_Scov = {t: G.evoked_cov(d["evoked"], d["times"], win)
                  for t, d in tasks.items()}
 
@@ -65,7 +67,7 @@ def main():
             surr_evk[t] = (evk, times)
         Rcov = {t: G.residual_cov(d["resid_epochs"])[0]
                 for t, d in tasks.items()}
-        for hold in cfg["tasks"]:
+        for hold in avail:
             S, R, _, evecs = G.lopo_shared_filter(surr_Scov, Rcov, hold)
             w, a = G.fix_sign_and_norm(evecs[:, 0], S, ch_names, sign_ch)
             evk_h, times_h = surr_evk[hold]

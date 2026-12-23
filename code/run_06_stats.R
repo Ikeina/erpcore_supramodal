@@ -28,16 +28,39 @@ cat("== H2 (descriptive; no modality covariate, prereg-pinned) ==\n")
 m2 <- lmer(percentage ~ log_soa + (1 | subject), data = perc, REML = TRUE)
 print(summary(m2)$coefficients)
 
-cat("\n== H3a: log|amp| ~ log(trial) * comp_type + (log(trial)|subject) + (1|block) ==\n")
+cat("\n== H3a finalized (item 16; run_08 D2): task-adjusted model ==\n")
+# Random-task version of the Python fixed-effects model (item 11: paradigm
+# as an additional random effect when paradigms are pooled). The v0.1.1
+# model without task terms leaked task differences in shared/specific
+# amplitude ratio into the interaction.
 amps <- subset(amps, is.finite(amplitude) & trial_in_task > 0)
 amps$logamp <- log(abs(amps$amplitude) + 1e-12)
 amps$logtrial <- log(amps$trial_in_task)
 m3 <- tryCatch(
-  lmer(logamp ~ logtrial * comp_type + (logtrial | subject) + (1 | block),
+  lmer(logamp ~ logtrial * comp_type +
+         (logtrial | subject) + (1 + logtrial + comp_type | task) + (1 | block),
        data = amps, REML = TRUE),
-  error = function(e)
-    lmer(logamp ~ logtrial * comp_type + (1 | subject), data = amps))
-print(summary(m3)$coefficients)
+  error = function(e) tryCatch(
+    lmer(logamp ~ logtrial * comp_type + task + task:comp_type + task:logtrial +
+           (logtrial | subject) + (1 | block), data = amps, REML = TRUE),
+    error = function(e2)
+      lmer(logamp ~ logtrial * comp_type + task + task:comp_type +
+             task:logtrial + (1 | subject), data = amps)))
+print(summary(m3)$coefficients["logtrial:comp_typespecific", , drop = FALSE])
+
+cat("\n== H3a per task ==\n")
+for (tk in unique(amps$task)) {
+  g <- subset(amps, task == tk)
+  mt <- tryCatch(
+    lmer(logamp ~ logtrial * comp_type + (1 | subject), data = g),
+    error = function(e) NULL)
+  if (!is.null(mt)) {
+    co <- summary(mt)$coefficients
+    cat(sprintf("%-5s interaction=%+.4f  t=%.2f\n", tk,
+                co["logtrial:comp_typespecific", "Estimate"],
+                co["logtrial:comp_typespecific", "t value"]))
+  }
+}
 
 if (have_bf) {
   cat("\n== BayesFactor: shared vs largest-specific percentage, per task ==\n")

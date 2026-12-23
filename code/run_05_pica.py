@@ -8,7 +8,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from erpcore_supramodal.config import load_config, grid_cells          # noqa: E402
+from erpcore_supramodal.config import (load_config, grid_cells,        # noqa: E402
+                                       available_tasks)
 from erpcore_supramodal.pica import pica_decompose, liang_classify     # noqa: E402
 from erpcore_supramodal import ged as G                                # noqa: E402
 from erpcore_supramodal.pipeline import load_task, cell_dir            # noqa: E402
@@ -29,7 +30,8 @@ def main():
     rows = []
     for sub in args.subjects:
         try:
-            tasks = {t: load_task(cfg, ref, ica, sub, t) for t in cfg["tasks"]}
+            tasks = {t: load_task(cfg, ref, ica, sub, t)
+                     for t in available_tasks(cfg, sub)}
         except FileNotFoundError:
             continue
         evokeds = {t: d["evoked"] for t, d in tasks.items()}

@@ -71,25 +71,61 @@ def h2_descriptive(df_perc, soa_map):
             "p": float(m.pvalues["log_soa"])}
 
 
-def h3a_habituation(df_amp):
-    """log|amp| ~ log(trial) * comp_type, subject RI (+slope where it
-    converges), block as variance component."""
-    import statsmodels.formula.api as smf
+def _prep_amp(df_amp):
     d = df_amp.copy()
     d = d[np.isfinite(d["amplitude"]) & (d["trial_in_task"] > 0)]
     d["logamp"] = np.log(np.abs(d["amplitude"]) + 1e-12)
     d["logtrial"] = np.log(d["trial_in_task"])
+    return d
+
+
+def h3a_habituation(df_amp):
+    """Habituation model, FINALIZED on the discovery set (item 16).
+
+    Task enters with its own baseline, its own component-type offset and
+    its own trial slope, so the component-type by trial interaction is
+    identified within paradigm. The v0.1.1 pooled model omitted the task
+    terms. Task differences in the shared to specific amplitude ratio
+    then loaded onto the interaction (leakage demonstrated in
+    run_08_discovery_diag.py D2: pooled interaction -0.168 at p~1e-144
+    while every per-task model was null). Item 11 requires paradigm as an
+    additional grouping term when paradigms are pooled. With six levels a
+    random task effect is unstable, so task enters as fixed effects and
+    the lme4 cross-check fits the random-task version. Random intercept
+    and log-trial slope by subject; block as a variance component."""
+    import statsmodels.formula.api as smf
+    d = _prep_amp(df_amp)
     vc = {"block": "0 + C(block)"}
+    formula = ("logamp ~ logtrial * comp_type + C(task) "
+               "+ C(task):comp_type + C(task):logtrial")
     try:
-        m = smf.mixedlm("logamp ~ logtrial * comp_type", d,
-                        groups=d["subject"], re_formula="~logtrial",
-                        vc_formula=vc).fit(reml=True)
+        m = smf.mixedlm(formula, d, groups=d["subject"],
+                        re_formula="~logtrial", vc_formula=vc).fit(reml=True)
     except Exception:
-        m = smf.mixedlm("logamp ~ logtrial * comp_type", d,
-                        groups=d["subject"]).fit(reml=True)
-    key = [k for k in m.params.index if ":" in k][0]
+        m = smf.mixedlm(formula, d, groups=d["subject"]).fit(reml=True)
+    key = [k for k in m.params.index
+           if k.startswith("logtrial:comp_type")][0]
     return {"interaction": float(m.params[key]), "p": float(m.pvalues[key]),
-            "term": key}
+            "term": key, "model": "task-adjusted (finalized, item 16)"}
+
+
+def h3a_per_task(df_amp):
+    """Per-task habituation models (reported alongside the pooled model;
+    MMN, the only sub-second-SOA paradigm, is the fold of interest)."""
+    import statsmodels.formula.api as smf
+    d = _prep_amp(df_amp)
+    out = {}
+    for task, g in d.groupby("task"):
+        try:
+            m = smf.mixedlm("logamp ~ logtrial * comp_type", g,
+                            groups=g["subject"]).fit(reml=True)
+            key = [k for k in m.params.index
+                   if k.startswith("logtrial:comp_type")][0]
+            out[task] = {"interaction": float(m.params[key]),
+                         "p": float(m.pvalues[key])}
+        except Exception as e:
+            out[task] = {"error": str(e)}
+    return out
 
 
 def h3a_recovery(df_amp):

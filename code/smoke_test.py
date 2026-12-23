@@ -41,6 +41,7 @@ def main():
         "soa_s": {t: SIM_TASKS[t]["soa"] for t in SIM_TASKS},
         "deconvolve_tasks": ["MMN"],
         "references": ["P9P10", "average"],   # REST skipped for speed
+        "published_exclusions": {},           # item 19 lists: real data only
     })
     base["ged"]["n_within_components"] = 8
     base["stats"]["n_bootstrap"] = 500
@@ -63,6 +64,8 @@ def main():
         run([py, HERE / "run_05_pica.py", "--cell-index", cell,
              "--subjects", *subs, "--config", cfgp])
         run([py, HERE / "run_06_stats.py", "--cell-index", cell,
+             "--set", "all", "--config", cfgp])
+        run([py, HERE / "run_09_h1b_pattern.py", "--cell-index", cell,
              "--set", "all", "--config", cfgp])
         run([py, HERE / "run_07_reliability_filter.py", "--cell-index", cell,
              "--config", cfgp])

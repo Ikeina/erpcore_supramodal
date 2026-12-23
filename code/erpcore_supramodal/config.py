@@ -26,6 +26,21 @@ def load_config(path=None):
     return cfg
 
 
+def available_tasks(cfg, subject):
+    """Tasks available for a subject after the published ERP CORE
+    per-paradigm exclusion lists (prereg item 19, applied as-is).
+
+    Source: <task>_Subject_Summary.xlsx shipped with each ERP CORE OSF
+    component ('Raw Data and Scripts Only'); lists reproduce the final
+    sample sizes of Kappenman et al. (2021), Table 1. A subject missing
+    a paradigm contributes to LOPO only for the paradigms available
+    (item 19)."""
+    excl = cfg.get("published_exclusions") or {}
+    sub = int(subject)
+    return [t for t in cfg["tasks"]
+            if sub not in [int(x) for x in (excl.get(t) or [])]]
+
+
 def grid_cells(cfg):
     """The six robustness cells of item 14, as (reference, ica) tuples."""
     return [(ref, ica) for ref in cfg["references"] for ica in cfg["ica"]]

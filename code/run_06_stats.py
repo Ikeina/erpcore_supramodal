@@ -13,7 +13,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from erpcore_supramodal.config import load_config, grid_cells, cell_name  # noqa: E402
+from erpcore_supramodal.config import (load_config, grid_cells, cell_name,  # noqa: E402
+                                       available_tasks)
 from erpcore_supramodal.split import make_split                           # noqa: E402
 from erpcore_supramodal import stats as S                                 # noqa: E402
 from erpcore_supramodal import ged as G                                   # noqa: E402
@@ -49,16 +50,24 @@ def main():
     else:
         keep = split[args.set]
 
+    def drop_excluded(df):
+        """Item 19: drop (subject, task) pairs on the published exclusion
+        lists. Protects against surrogate files computed before the lists
+        were wired in; percentages/amplitudes are already exclusion-aware."""
+        ok = df.apply(lambda r: r.task in available_tasks(cfg, r.subject),
+                      axis=1)
+        return df[ok]
+
     perc = pd.read_csv(cdir / "percentages.csv", dtype={"subject": str})
     amps = pd.read_csv(cdir / "amplitudes.csv", dtype={"subject": str})
-    perc = perc[perc.subject.isin(keep)]
-    amps = amps[amps.subject.isin(keep)]
+    perc = drop_excluded(perc[perc.subject.isin(keep)])
+    amps = drop_excluded(amps[amps.subject.isin(keep)])
     surr_files = glob.glob(str(cdir / "surrogates" / "*.csv"))
     surr = (pd.concat([pd.read_csv(f, dtype={"subject": str})
                        for f in surr_files])
             if surr_files else pd.DataFrame())
     if len(surr):
-        surr = surr[surr.subject.isin(keep)]
+        surr = drop_excluded(surr[surr.subject.isin(keep)])
 
     report = {"cell": cell_name(ref, ica), "set": args.set,
               "n_subjects": perc.subject.nunique()}
@@ -115,23 +124,46 @@ def main():
     # H2 (descriptive, pinned)
     report["H2_descriptive"] = S.h2_descriptive(perc, cfg["soa_s"])
 
-    # H3a habituation + recovery
+    # H3a habituation (finalized task-adjusted model) + per-task + recovery
     report["H3a_interaction"] = S.h3a_habituation(amps)
+    report["H3a_per_task"] = S.h3a_per_task(amps)
     report["H3a_recovery"] = S.h3a_recovery(amps)
 
-    # H3b noise-corrected CV: per subject/task/comp using pre-stim window
-    # (projection onto pre-stimulus samples handled upstream; here we use
-    # the demotion rule on availability)
-    cv_rows = []
+    # H3b noise-corrected CV (frozen item 5 correction and demotion rule):
+    # corrected variance = var(post) - var(prestim); if non-positive in more
+    # than 10% of subject-paradigm cells, H3b is demoted to descriptive.
+    # Raw CV and a residual-based correction are reported alongside
+    # (descriptive / labeled exploratory).
+    cv_rows, nonpos, total = [], 0, 0
+    has_pre = "amplitude_prestim" in amps.columns
     for (sub, task, comp), g in amps.groupby(["subject", "task", "comp_type"]):
         a = g.amplitude.to_numpy()
-        cv = np.std(a, ddof=1) / abs(np.mean(a)) if np.mean(a) != 0 else np.nan
-        cv_rows.append({"subject": sub, "task": task, "comp_type": comp,
-                        "cv": cv})
-    cvd = pd.DataFrame(cv_rows).pivot_table(index=["subject", "task"],
-                                            columns="comp_type", values="cv")
-    if {"shared", "specific"} <= set(cvd.columns):
-        report["H3b"] = S.paired_test(cvd["shared"], cvd["specific"])
+        raw_cv = (np.std(a, ddof=1) / abs(np.mean(a))
+                  if np.mean(a) != 0 else np.nan)
+        row = {"subject": sub, "task": task, "comp_type": comp,
+               "cv_raw": raw_cv, "cv_corr": np.nan, "cv_resid": np.nan}
+        if has_pre:
+            total += 1
+            cc = S.h3b_corrected_cv(a, g.amplitude_prestim.to_numpy())
+            if cc != cc:
+                nonpos += 1
+            row["cv_corr"] = cc
+            if "amplitude_resid" in g.columns:
+                row["cv_resid"] = S.h3b_corrected_cv(
+                    a, g.amplitude_resid.to_numpy())
+        cv_rows.append(row)
+    cvr = pd.DataFrame(cv_rows)
+    h3b = {}
+    for col, label in (("cv_corr", "corrected"), ("cv_raw", "raw_descriptive"),
+                       ("cv_resid", "residual_exploratory")):
+        cvd = cvr.pivot_table(index=["subject", "task"], columns="comp_type",
+                              values=col)
+        if {"shared", "specific"} <= set(cvd.columns) and cvd.notna().any().any():
+            h3b[label] = S.paired_test(cvd["shared"], cvd["specific"])
+    if has_pre and total:
+        h3b["prop_nonpositive_cells"] = nonpos / total
+        h3b["demoted_to_descriptive"] = bool(nonpos / total > 0.10)
+    report["H3b"] = h3b
 
     # H3c deviance (MMN critical, P3 secondary)
     h3c = {}

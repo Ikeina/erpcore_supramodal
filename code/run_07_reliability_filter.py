@@ -14,7 +14,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from erpcore_supramodal.config import load_config, grid_cells, cell_name  # noqa: E402
+from erpcore_supramodal.config import (load_config, grid_cells, cell_name,  # noqa: E402
+                                       available_tasks)
 from erpcore_supramodal import ged as G                                   # noqa: E402
 from erpcore_supramodal import deconvolve as dc                           # noqa: E402
 from erpcore_supramodal.pipeline import load_task, cell_dir               # noqa: E402
@@ -44,7 +45,7 @@ def main():
     # subject's own full filter in each half
     rows = []
     for i, sub in enumerate(subjects):
-        for task in cfg["tasks"]:
+        for task in available_tasks(cfg, sub):
             d = load_task(cfg, ref, ica, sub, task)
             ep, times, w = d["epochs"], d["times"], W[i]
             halves = []
@@ -63,7 +64,7 @@ def main():
     loso_rows = []
     for i, g in loso_filters(W):
         sub = subjects[i]
-        for task in cfg["tasks"]:
+        for task in available_tasks(cfg, sub):
             d = load_task(cfg, ref, ica, sub, task)
             ev_g = G.explained_variance(d["evoked"], d["times"], win, g)
             ev_own = G.explained_variance(d["evoked"], d["times"], win, W[i])
