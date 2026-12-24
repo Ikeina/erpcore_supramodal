@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "date": "2026-12-23",
+  "dataset": "ERP CORE (10.18115/D5JW4R)",
+  "prereg": "",
+  "reference": "average",
+  "n_channels": 30,
+  "sign_convention": "pattern positive at Cz, unit-norm weights",
+  "sha256": "6e438cb7dd04c4e61e1a2719209b67424f0d901ce8e8c06f5873d975947ba81d",
+  "notes": "Consumers: subset to these 30 channels FIRST, then compute this reference in the 30-channel space, band-pass 0.1-30 Hz, then project."
+}
